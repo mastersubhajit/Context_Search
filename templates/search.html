@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordSim353 Similarity Search</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: #f5f7fa;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            font-size: 2rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 32px;
+        }
+        
+        .search-box {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+        }
+        
+        .model-selector {
+            margin-bottom: 16px;
+        }
+        
+        .model-selector label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .model-select {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 15px;
+            border: 2px solid #e1e5eb;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .model-select:focus {
+            border-color: #4a6cf7;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 14px 18px;
+            font-size: 16px;
+            border: 2px solid #e1e5eb;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        
+        .search-input:focus {
+            border-color: #4a6cf7;
+        }
+        
+        .search-btn {
+            padding: 14px 28px;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            background: #4a6cf7;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .search-btn:hover {
+            background: #3a5ce5;
+        }
+        
+        .search-btn:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+        
+        .results-section {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        
+        .results-header {
+            padding: 16px 24px;
+            background: #f8f9fb;
+            border-bottom: 1px solid #e1e5eb;
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+        
+        .results-list {
+            list-style: none;
+        }
+        
+        .result-item {
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f2f5;
+            transition: background 0.2s;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-item:hover {
+            background: #f8f9fb;
+        }
+        
+        .result-header {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .result-rank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: #4a6cf7;
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .word-pair {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+        
+        .word-pair span {
+            color: #4a6cf7;
+        }
+        
+        .scores-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .score-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        .similarity-score {
+            background: #e8f4e8;
+            color: #2d7a2d;
+        }
+        
+        .human-score {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        
+        .word-pair-score {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+        
+        .model-badge {
+            background: #e8e8f4;
+            color: #4a4a7a;
+        }
+        
+        .no-results {
+            padding: 40px 24px;
+            text-align: center;
+            color: #666;
+        }
+        
+        .error-message {
+            padding: 16px 24px;
+            background: #fef2f2;
+            color: #dc2626;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .info-box {
+            background: #e8f4fd;
+            border: 1px solid #b3d9f7;
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #1565c0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>WordSim353 Similarity Search</h1>
+        <p class="subtitle">Search word pairs using embedding models (Skip-gram, GloVe, Gensim)</p>
+        
+        <div class="search-box">
+            <div class="info-box">
+                Enter a word to find the most similar word pairs from the WordSim353 dataset.
+                The similarity score shows how related your query is to each word pair.
+            </div>
+            
+            <div class="model-selector">
+                <label for="modelSelect">Select Embedding Model:</label>
+                <select class="model-select" id="modelSelect">
+                    {% for model in models %}
+                    <option value="{{ model }}">{{ model | replace('_', ' ') | title }}</option>
+                    {% endfor %}
+                    {% if not models %}
+                    <option value="">No models loaded</option>
+                    {% endif %}
+                </select>
+            </div>
+            
+            <form class="search-form" id="searchForm">
+                <input 
+                    type="text" 
+                    class="search-input" 
+                    id="queryInput" 
+                    placeholder="Enter a word (e.g., tiger, money, computer)..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" class="search-btn" id="searchBtn">Search</button>
+            </form>
+        </div>
+        
+        <div id="errorMessage" class="error-message hidden"></div>
+        
+        <div id="loadingIndicator" class="loading hidden">
+            Searching...
+        </div>
+        
+        <div id="resultsSection" class="results-section hidden">
+            <div class="results-header">
+                <span id="resultsCount">Top 10 Results</span>
+            </div>
+            <ul class="results-list" id="resultsList"></ul>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('searchForm');
+        const queryInput = document.getElementById('queryInput');
+        const modelSelect = document.getElementById('modelSelect');
+        const searchBtn = document.getElementById('searchBtn');
+        const errorMessage = document.getElementById('errorMessage');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsList = document.getElementById('resultsList');
+        const resultsCount = document.getElementById('resultsCount');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const query = queryInput.value.trim();
+            if (!query) return;
+            
+            // Reset UI
+            errorMessage.classList.add('hidden');
+            resultsSection.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            searchBtn.disabled = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('query', query);
+                formData.append('model', modelSelect.value);
+                
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    errorMessage.textContent = data.error;
+                    errorMessage.classList.remove('hidden');
+                } else if (data.results.length === 0) {
+                    resultsList.innerHTML = '<li class="no-results">No similar word pairs found for your query.</li>';
+                    resultsSection.classList.remove('hidden');
+                } else {
+                    resultsCount.textContent = `Top ${data.results.length} Results for "${data.query}"`;
+                    resultsList.innerHTML = data.results.map(result => `
+                        <li class="result-item">
+                            <div class="result-header">
+                                <span class="result-rank">${result.rank}</span>
+                                <span class="word-pair"><span>${escapeHtml(result.word1)}</span> — <span>${escapeHtml(result.word2)}</span></span>
+                            </div>
+                            <div class="scores-row">
+                                <span class="score-badge similarity-score">Similarity: ${result.similarity_score}</span>
+                                <span class="score-badge human-score">Human Score: ${result.human_score}</span>
+                                ${result.word_pair_similarity !== undefined ? `<span class="score-badge word-pair-score">Word Pair Sim: ${result.word_pair_similarity}</span>` : ''}
+                                <span class="score-badge model-badge">${result.model}</span>
+                            </div>
+                            ${result.note ? `<p style="margin-top: 8px; font-size: 13px; color: #666;">${escapeHtml(result.note)}</p>` : ''}
+                        </li>
+                    `).join('');
+                    resultsSection.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorMessage.textContent = 'An error occurred while searching. Please try again.';
+                errorMessage.classList.remove('hidden');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                searchBtn.disabled = false;
+            }
+        });
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
