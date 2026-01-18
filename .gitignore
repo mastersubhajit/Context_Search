@@ -1,1 +1,2 @@
 *.pklmodel/model_gensim.pkl
+model/model_gensim.pkl
